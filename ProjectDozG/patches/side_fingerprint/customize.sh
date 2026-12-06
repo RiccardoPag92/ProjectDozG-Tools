@@ -225,12 +225,20 @@ PATCH_SIDE_FINGERPRINT() {
     _PATCH_SIDE_FP_PACKAGE "${SYS}/priv-app/SystemUI/SystemUI.apk" "${PATCH_DIR}/systemui.patch" "${SYS}/framework/framework-res.apk" SIDE_FP_FIXUP_SYSTEMUI
     _PATCH_SIDE_FP_PACKAGE "${SYS}/priv-app/SecSettings/SecSettings.apk" "${PATCH_DIR}/settings.patch" "${SYS}/framework/framework-res.apk" SIDE_FP_FIXUP_SETTINGS
 
-    # BiometricSetting: FEATURE_FINGERPRINT_JDM_HAL support. The b4qxxx donor
-    # BiometricSetting.apk must already be in place (old ADD_TO_WORK_DIR step).
-    if [ -f "${PATCH_DIR}/biometricsetting.patch" ]; then
-        _PATCH_SIDE_FP_PACKAGE "${SYS}/priv-app/BiometricSetting/BiometricSetting.apk" "${PATCH_DIR}/biometricsetting.patch" "${SYS}/framework/framework-res.apk"
+    # BiometricSetting: take the APK from the Z Flip4 (b4qxxx) prebuilt, then patch it.
+    local DONOR_APK="${QT_DIR}/prebuilts/samsung/b4qxxx/BiometricSetting.apk"
+    local BIO_DIR="${SYS}/priv-app/BiometricSetting"
+    if [ ! -f "$DONOR_APK" ]; then
+        echo "- Donor not found: $DONOR_APK. Skipping BiometricSetting."
     else
-        echo "- biometricsetting.patch not found in ${PATCH_DIR}, skipping BiometricSetting."
+        mkdir -p "$BIO_DIR"
+        cp -f "$DONOR_APK" "${BIO_DIR}/BiometricSetting.apk"
+        chmod 644 "${BIO_DIR}/BiometricSetting.apk"
+        if [ -f "${PATCH_DIR}/biometricsetting.patch" ]; then
+            _PATCH_SIDE_FP_PACKAGE "${BIO_DIR}/BiometricSetting.apk" "${PATCH_DIR}/biometricsetting.patch" "${SYS}/framework/framework-res.apk"
+        else
+            echo "- biometricsetting.patch not found in ${PATCH_DIR}, skipping patch."
+        fi
     fi
 }
 
